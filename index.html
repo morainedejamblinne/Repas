@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repas en famille</title>
+<meta name="theme-color" content="#c2185b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Repas">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: chaleureux, pratique, comme le menu de la semaine aimanté sur le frigo.
+   IDEA: la carte "menu de la semaine" d'une cuisine familiale.
+   PICTURE: le planning lui-même, jour par jour, avec le plat en grand.
+   COLOUR and TYPE: magenta dominant, blanc, encre chaude, moutarde en accent ; Rubik + Inter.
+   LAYOUT: bandeau tomate pleine largeur, colonne unique de cartes, onglets fixes en bas. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151110);--card:light-dark(#fff,#211b19);--ink:light-dark(#1f1a17,#f6efea);--mut:light-dark(#7c706a,#ab9d95);--line:light-dark(#ece4de,#3a302c);--tom:#c2185b;--tomd:light-dark(#ad1457,#f06bb0);--tsoft:light-dark(#fce4f0,#3d1229);--mus:#f2b705;--ok:light-dark(#2f7d4f,#6fd39a);--oksoft:light-dark(#e3f3e9,#163322);--warn:light-dark(#9a6400,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Rubik,Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 120px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(180deg,#ec3094,#b0127a);color:#fff;padding:calc(env(safe-area-inset-top) + 22px) max(16px,env(safe-area-inset-right)) 26px;position:relative;overflow:hidden}
+.hero .in{max-width:720px;margin:0 auto;position:relative;z-index:1}
+.hero h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+.hero p{margin:6px 0 0;opacity:.92;font-size:15px}
+.hero svg{position:absolute;right:-30px;top:-10px;width:190px;height:190px;opacity:.18}
+.sync{display:inline-block;margin-top:10px;font-size:12px;font-weight:600;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px}
+</style>
+<header class="hero">
+  <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="78" fill="none" stroke="#fff" stroke-width="14"/><circle cx="100" cy="100" r="50" fill="none" stroke="#fff" stroke-width="6"/><rect x="10" y="30" width="8" height="140" rx="4" fill="#fff"/><rect x="182" y="30" width="8" height="140" rx="4" fill="#fff"/></svg>
+  <div class="in">
+    <h1 id="ttl">Planning</h1>
+    <p id="sub">Chargement…</p>
+    <span class="sync" id="sync">Connexion…</span>
+  </div>
+</header>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;color:var(--mut);background:var(--card);min-height:38px}
+.chip.on{border-color:var(--tomd);color:var(--tomd);background:var(--tsoft)}
+.chip.g.on{border-color:var(--ok);color:var(--ok);background:var(--oksoft)}
+.chip.sm{padding:5px 10px;min-height:32px;font-size:13px}
+.btn{display:block;width:100%;background:var(--tom);color:#fff;font-weight:700;border-radius:14px;padding:14px;font-size:16px;min-height:48px;margin-top:14px}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.sbtn{border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:13px;font-weight:600;min-height:38px}
+.mut{color:var(--mut);font-size:13px}
+.day{font-weight:700;font-size:15px}
+.dish{font-family:Rubik,sans-serif;font-size:22px;font-weight:700;margin:8px 0 2px;line-height:1.15}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+.t-classique{background:light-dark(#e4ecf7,#1d2a3d);color:light-dark(#3c5f95,#9bbcf0)}
+.t-fun{background:light-dark(#fff2cc,#3a2e0b);color:light-dark(#8a5a00,#f2c14e)}
+.t-festif{background:light-dark(#f1e4fb,#2f1d3d);color:light-dark(#7d3bb8,#d3a6f5)}
+.warn{color:var(--warn);font-size:13px;margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+h2.sec{font-size:19px;margin:26px 0 4px}
+input.txt{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:var(--card);min-height:46px}
+.dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:10px}
+.dot{aspect-ratio:1;max-height:40px;border-radius:50%;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--mut);min-height:30px}
+.dot.on{color:#fff;border-color:transparent}
+.dot.below{background:light-dark(#f5efea,#2a2320)}
+.li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.li .n{flex:1}
+.x{width:36px;height:36px;border-radius:50%;color:var(--mut);font-size:18px}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);font-size:20px}
+.step b{font-family:Rubik,sans-serif;font-size:22px;min-width:28px;text-align:center}
+.hist{display:flex;gap:8px;padding:5px 0;font-size:15px}
+.hist .mut{flex:none;width:9.5em}
+.empty{text-align:center;color:var(--mut);padding:30px 10px;line-height:1.6}
+ol.steps{margin:0;padding-left:20px;line-height:1.9}
+</style>
+<main class="wrap" id="app"><p class="empty">Chargement…</p></main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs a{flex:1;text-align:center;text-decoration:none;color:var(--mut);font-size:11px;font-weight:600;padding:4px 0;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs a.on{color:var(--tomd)}
+nav.tabs svg{width:24px;height:24px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:85vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 4px;border-bottom:1px solid var(--line);min-height:52px}
+.pick.dim{opacity:.5}
+</style>
+<nav class="tabs" id="tabs"></nav>
+<div id="modal"></div>
+
+<script>
+{
+// ---------- Dates (heure locale) ----------
+const pad = n => String(n).padStart(2, '0');
+const toKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => toKey(new Date());
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return toKey(d); };
+const diffDays = (a, b) => { const [ya, ma, da] = a.split('-').map(Number), [yb, mb, db] = b.split('-').map(Number); return Math.round((Date.UTC(yb, mb - 1, db) - Date.UTC(ya, ma - 1, da)) / 864e5); };
+const nextDays = n => Array.from({ length: n }, (_, i) => addDays(todayKey(), i));
+const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const labelDay = k => { const d = fromKey(k), df = diffDays(todayKey(), k); return (df === 0 ? "Aujourd'hui · " : df === 1 ? 'Demain · ' : '') + `${JOURS[d.getDay()]} ${d.getDate()} ${MOIS[d.getMonth()]}`; };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let idc = 0;
+const newId = () => Date.now().toString(36) + (idc++).toString(36);
+
+const TYPES = { classique: 'Classique', fun: 'Fun', festif: 'Festif' };
+const EXEMPLES = [['Spaghetti bolognaise','classique'],['Poulet compote frites','classique'],['Chicons au gratin','classique'],['Stoemp saucisse','classique'],['Boulets sauce lapin','classique'],['Quiche lorraine & salade','classique'],['Saumon, riz et brocolis','classique'],['Soupe et tartines','classique'],['Pizza maison','fun'],['Burgers maison','fun'],['Wraps / tacos','fun'],['Croque-monsieur','fun'],['Crêpes salées','fun'],['Fondue savoyarde','festif'],['Raclette','festif'],['Moules frites','festif']];
+const exemples = () => EXEMPLES.map(([name, type]) => ({ id: newId(), name, type }));
+
+// ---------- État ----------
+// Trois documents : config (famille, plats, réglages), notes, jours (présences, types, planning).
+const DOCS = { config: 'famille/config', notes: 'famille/notes', jours: 'famille/jours' };
+const blank = () => ({
+  config: { members: [], meals: [], settings: { repeatDays: 7, horizon: 7 } },
+  notes: { ratings: {} },
+  jours: { presence: {}, dayTypes: {}, plan: {} },
+});
+let S = blank();
+let mode = 'loading'; // 'db' | 'local' | 'loading'
+let db = null;
+let tab = 'planning';
+let rateMember = null;
+let mealFilter = 'tous';
+let newType = 'classique';
+let pickDay = null;
+
+// ---------- Algorithme ----------
+const present = k => { const p = S.jours.presence[k] || {}; return S.config.members.filter(m => p[m.id] !== false); };
+const rating = (mid, uid) => { const r = S.notes.ratings[mid]?.[uid]; return typeof r === 'number' ? r : 5; };
+function nearestUse(plan, mid, k) { let b = null; for (const [d, e] of Object.entries(plan)) { if (d === k || !e || e.mealId !== mid) continue; const g = Math.abs(diffDays(d, k)); if (b == null || g < b) b = g; } return b; }
+function lastBefore(plan, mid, k) { let b = null; for (const [d, e] of Object.entries(plan)) { if (!e || e.mealId !== mid) continue; const g = diffDays(d, k); if (g > 0 && (b == null || g < b)) b = g; } return b; }
+function rank(plan, k, exclude = []) {
+  const ppl = present(k), want = S.jours.dayTypes[k];
+  let meals = S.config.meals.filter(m => !exclude.includes(m.id));
+  if (want && want !== 'tous') { const t = meals.filter(m => m.type === want); if (t.length) meals = t; }
+  return meals.map(meal => {
+    const notes = ppl.map(p => rating(meal.id, p.id));
+    const avg = notes.length ? notes.reduce((a, b) => a + b, 0) / notes.length : 0;
+    const min = notes.length ? Math.min(...notes) : 0;
+    const last = lastBefore(plan, meal.id, k);
+    const fresh = last == null ? 0.5 : Math.min(last, 30) / 60;
+    const near = nearestUse(plan, meal.id, k);
+    return { meal, avg, score: avg + 0.25 * min + fresh, tooSoon: near != null && near < S.config.settings.repeatDays };
+  }).sort((a, b) => (a.tooSoon - b.tooSoon) || (b.score - a.score));
+}
+function pick(plan, k, exclude = []) {
+  const r = rank(plan, k, exclude)[0];
+  return r ? { mealId: r.meal.id, locked: false, skipped: exclude, warning: r.tooSoon ? 'Pas assez de plats différents : ce plat revient plus tôt que prévu.' : null } : null;
+}
+function generate() {
+  const plan = { ...S.jours.plan }, t = todayKey();
+  for (const d of Object.keys(plan)) if (diffDays(t, d) >= 0 && !plan[d]?.locked) delete plan[d];
+  for (const d of nextDays(S.config.settings.horizon)) {
+    if (plan[d]?.locked || !present(d).length) continue;
+    const p = pick(plan, d); if (p) plan[d] = p;
+  }
+  return plan;
+}
+
+// ---------- Connexion à Supabase ----------
+// À remplir une seule fois : l'adresse du projet et sa clé publique (Project Settings > API Keys).
+const SUPABASE_URL = 'https://wwhtlvhycfupbnxrxvcy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_LnqboEDlOirGJ2se08yatQ_pQDBLa7z';
+
+let family = null;      // code famille, gardé sur l'appareil
+const stamps = {};      // date de dernière modification connue de chaque partie
+async function rpc(fn, body) {
+  const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
+  if (!SUPABASE_KEY.startsWith('sb_')) headers.Authorization = 'Bearer ' + SUPABASE_KEY;
+  const r = await fetch(SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const cacheKey = () => 'repas:cache:' + family;
+function cacheSave() { try { localStorage.setItem(cacheKey(), JSON.stringify(S)); } catch (e) {} }
+
+// ---------- Sauvegarde ----------
+const pending = {}, inflight = {};
+async function flush(name) {
+  if (inflight[name] || !pending[name]) return;
+  inflight[name] = true;
+  const data = pending[name]; pending[name] = null;
+  try { stamps[name] = await rpc('repas_set', { p_family: family, p_name: name, p_data: data }); setSync('Synchronisé'); cacheSave(); }
+  catch (e) {
+    pending[name] = null; inflight[name] = false;
+    showError();
+    await pull(true);
+    return;
+  }
+  inflight[name] = false;
+  if (pending[name]) flush(name);
+}
+function save(...names) {
+  for (const n of names) { pending[n] = JSON.parse(JSON.stringify(S[n])); flush(n); }
+  render();
+}
+function setSync(t) { document.getElementById('sync').textContent = t; }
+function showError() {
+  setSync('Modification non enregistrée');
+  ask('Modification non enregistrée', "La connexion a échoué. Vérifie que tu es connecté à internet, puis recommence.", 'Compris', () => {});
+}
+
+// Récupère les données en ligne. N'écrase rien pendant qu'un enregistrement est en cours.
+async function pull(force) {
+  if (!family) return;
+  let res;
+  try { res = await rpc('repas_get', { p_family: family }); }
+  catch (e) { setSync('Hors ligne'); return false; }
+  let changed = false;
+  for (const name of Object.keys(DOCS)) {
+    const row = res[name];
+    if (!row || pending[name] || inflight[name]) continue;
+    if (!force && stamps[name] === row.updated_at) continue;
+    stamps[name] = row.updated_at;
+    S[name] = { ...blank()[name], ...row.data };
+    if (name === 'config') S.config.settings = { ...blank().config.settings, ...(row.data.settings || {}) };
+    changed = true;
+  }
+  setSync('Synchronisé');
+  if (changed) { cacheSave(); const a = document.activeElement; if (!(a && a.tagName === 'INPUT')) render(); }
+  return true;
+}
+
+// ---------- Rendu ----------
+const ICONS = {
+  planning: '<path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>',
+  presences: '<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 11l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  notes: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  repas: '<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 21V3c-2.2 1-3.5 3.5-3.5 7H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  reglages: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+};
+const TABS = [['planning', 'Planning'], ['presences', 'Présences'], ['notes', 'Notes'], ['repas', 'Repas'], ['reglages', 'Réglages']];
+const badge = t => `<span class="badge t-${esc(t)}">${esc(TYPES[t] || t)}</span>`;
+const needFamily = '<p class="empty">Ajoute d\'abord les membres de la famille dans <a href="#reglages">Réglages</a>.</p>';
+
+function vPlanning() {
+  const s = S.config.settings, byId = Object.fromEntries(S.config.meals.map(m => [m.id, m]));
+  setHead('Planning', `${s.horizon} prochains jours · un même plat au plus une fois tous les ${s.repeatDays} jours`);
+  if (!S.config.members.length) return `<div class="card"><h3 style="font-size:18px;margin-bottom:8px">Pour bien démarrer</h3><ol class="steps"><li>Ajoute la famille dans <b>Réglages</b>.</li><li>Complète la liste des plats dans <b>Repas</b>.</li><li>Chacun note les plats dans <b>Notes</b>.</li><li>Indique qui mange à la maison dans <b>Présences</b>.</li><li>Reviens ici et appuie sur <b>Proposer des repas</b>.</li></ol></div><a class="btn" style="text-align:center;text-decoration:none" href="#reglages">Ajouter la famille</a>`;
+  let h = `<button class="btn" data-a="gen">Proposer des repas</button>`;
+  for (const d of nextDays(s.horizon)) {
+    const ppl = present(d), e = S.jours.plan[d], m = e && byId[e.mealId];
+    h += `<div class="card"><div class="row between"><span class="day">${esc(labelDay(d))}</span><span class="mut">${ppl.length ? ppl.length + ' à table' : 'Personne'}</span></div>`;
+    if (!ppl.length) h += `<p class="mut" style="margin:6px 0 0">Pas de repas à prévoir.</p>`;
+    else if (m) {
+      const avg = rank(S.jours.plan, d).find(r => r.meal.id === m.id)?.avg;
+      h += `<div class="dish">${e.locked ? '🔒 ' : ''}${esc(m.name)}</div><div class="row">${badge(m.type)}<span class="mut">Note moyenne des présents : ${avg != null ? avg.toFixed(1).replace('.', ',') : '–'}/10</span></div>`;
+      if (e.warning) h += `<div class="warn">${esc(e.warning)}</div>`;
+      h += `<div class="acts"><button class="sbtn" data-a="swap" data-d="${d}">Autre idée</button><button class="sbtn" data-a="choose" data-d="${d}">Choisir</button><button class="sbtn" data-a="lock" data-d="${d}">${e.locked ? 'Déverrouiller' : 'Garder'}</button></div>`;
+    } else h += `<div class="row between" style="margin-top:8px"><span class="mut">Rien de prévu.</span><button class="sbtn" data-a="choose" data-d="${d}">Choisir</button></div>`;
+    h += `</div>`;
+  }
+  const t = todayKey(), hist = Object.keys(S.jours.plan).filter(d => { const g = diffDays(d, t); return g > 0 && g <= 14; }).sort().reverse();
+  h += `<h2 class="sec">Déjà mangé (14 derniers jours)</h2>`;
+  h += hist.length ? hist.map(d => `<div class="hist"><span class="mut">${esc(labelDay(d))}</span><span>${esc(byId[S.jours.plan[d].mealId]?.name || 'Plat supprimé')}</span></div>`).join('') : `<p class="mut">L'historique se remplit tout seul au fil des jours.</p>`;
+  return h;
+}
+
+function vPresences() {
+  setHead('Présences', 'Touchez un prénom pour indiquer qu\'il ne mange pas à la maison. Tout le monde est présent par défaut.');
+  if (!S.config.members.length) return needFamily;
+  let h = `<button class="btn alt" data-a="allin">Tout le monde présent</button>`;
+  for (const d of nextDays(S.config.settings.horizon)) {
+    const ids = present(d).map(m => m.id), ty = S.jours.dayTypes[d] || 'tous';
+    h += `<div class="card"><div class="day" style="margin-bottom:8px">${esc(labelDay(d))}</div><div class="chips">`;
+    h += S.config.members.map(m => `<button class="chip g ${ids.includes(m.id) ? 'on' : ''}" data-a="pres" data-d="${d}" data-m="${esc(m.id)}">${ids.includes(m.id) ? '✓ ' : ''}${esc(m.name)}</button>`).join('');
+    h += `</div><p class="mut" style="margin:12px 0 6px">Type de repas souhaité</p><div class="chips">`;
+    h += [['tous', 'Peu importe'], ...Object.entries(TYPES)].map(([k, l]) => `<button class="chip sm ${ty === k ? 'on' : ''}" data-a="dtype" data-d="${d}" data-t="${k}">${l}</button>`).join('');
+    h += `</div></div>`;
+  }
+  return h;
+}
+
+const dotColor = n => n <= 3 ? '#d64533' : n <= 6 ? '#d99a1e' : '#2f8f58';
+function vNotes() {
+  setHead('Notes', '1 = n\'aime pas · 10 = adore. Sans note, un plat compte pour 5.');
+  const mem = S.config.members.find(m => m.id === rateMember) || S.config.members[0];
+  if (!mem) return needFamily;
+  rateMember = mem.id;
+  const done = S.config.meals.filter(m => S.notes.ratings[m.id]?.[mem.id] != null).length;
+  let h = `<div class="chips" style="margin-top:14px">${S.config.members.map(m => `<button class="chip ${m.id === mem.id ? 'on' : ''}" data-a="who" data-m="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>`;
+  h += `<p class="mut">${esc(mem.name)} a noté ${done} plat${done > 1 ? 's' : ''} sur ${S.config.meals.length}.</p>`;
+  if (!S.config.meals.length) h += `<p class="empty">Aucun plat pour l'instant. Ajoute-en dans <a href="#repas">Repas</a>.</p>`;
+  for (const meal of S.config.meals) {
+    const v = S.notes.ratings[meal.id]?.[mem.id];
+    h += `<div class="card"><div class="row between"><b>${esc(meal.name)}</b>${badge(meal.type)}</div><div class="dots">`;
+    for (let n = 1; n <= 10; n++) h += `<button class="dot ${v === n ? 'on' : v != null && n < v ? 'below' : ''}" ${v === n ? `style="background:${dotColor(n)}"` : ''} data-a="rate" data-meal="${esc(meal.id)}" data-n="${n}" aria-label="${n} sur 10">${n}</button>`;
+    h += `</div></div>`;
+  }
+  return h;
+}
+
+function vRepas() {
+  setHead('Repas', `${S.config.meals.length} plats. Touchez l'étiquette d'un plat pour changer son type.`);
+  let h = `<div class="card"><form id="fmeal"><input class="txt" id="mname" placeholder="Nouveau plat (ex. lasagnes)" autocomplete="off"><div class="chips" style="margin:10px 0 0">${Object.entries(TYPES).map(([k, l]) => `<button type="button" class="chip ${newType === k ? 'on' : ''}" data-a="ntype" data-t="${k}">${l}</button>`).join('')}</div><button class="btn" type="submit">Ajouter</button></form></div>`;
+  if (!S.config.meals.length) h += `<div class="card"><p style="margin:0 0 4px">La liste est vide.</p><button class="btn alt" data-a="seed">Ajouter 16 plats d'exemple</button></div>`;
+  h += `<div class="chips" style="margin:16px 0 4px">${[['tous', 'Tous'], ...Object.entries(TYPES)].map(([k, l]) => `<button class="chip sm ${mealFilter === k ? 'on' : ''}" data-a="filt" data-t="${k}">${l}</button>`).join('')}</div>`;
+  h += S.config.meals.filter(m => mealFilter === 'tous' || m.type === mealFilter).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .map(m => `<div class="li"><span class="n">${esc(m.name)}</span><button data-a="cyc" data-meal="${esc(m.id)}">${badge(m.type)}</button><button class="x" data-a="delmeal" data-meal="${esc(m.id)}" aria-label="Supprimer">✕</button></div>`).join('');
+  return h;
+}
+
+function vReglages() {
+  const s = S.config.settings;
+  setHead('Réglages', 'La famille et les règles du planning.');
+  const stepper = (key, label, help, min, max) => `<div class="card row between"><div style="flex:1"><b>${label}</b><div class="mut">${help}</div></div><div class="step"><button data-a="step" data-k="${key}" data-v="-1" data-min="${min}" data-max="${max}" aria-label="Moins">−</button><b>${s[key]}</b><button data-a="step" data-k="${key}" data-v="1" data-min="${min}" data-max="${max}" aria-label="Plus">+</button></div></div>`;
+  let h = `<h2 class="sec">La famille (${S.config.members.length})</h2><div class="card"><form id="fmem" class="row"><input class="txt" id="pname" placeholder="Prénom" autocomplete="off"><button class="btn" type="submit" style="width:auto;margin:0;padding:12px 18px">Ajouter</button></form>`;
+  h += S.config.members.map(m => `<div class="li"><span class="n">${esc(m.name)}</span><button class="x" data-a="delmem" data-m="${esc(m.id)}" aria-label="Retirer">✕</button></div>`).join('');
+  h += `</div><h2 class="sec">Planning</h2>`;
+  h += stepper('repeatDays', 'Délai avant de reproposer un plat', 'Un même plat ne revient pas avant ce nombre de jours.', 1, 30);
+  h += stepper('horizon', 'Jours à planifier', 'Nombre de jours proposés à l\'avance.', 1, 21);
+  h += `<h2 class="sec">Bientôt</h2><div class="card mut" style="font-size:15px">Prise en compte des promotions d'un supermarché pour favoriser les plats dont les ingrédients sont en promo.</div>`;
+  h += `<h2 class="sec">Partager avec la famille</h2><div class="card"><div class="mut">Code famille</div><div style="font-family:Rubik,sans-serif;font-size:20px;font-weight:700;margin:2px 0 10px;overflow-wrap:anywhere">${esc(family)}</div><p class="mut" style="margin:0">Envoie ce lien à chaque membre : il l'ouvre dans Safari, puis l'ajoute à son écran d'accueil.</p><button class="btn" data-a="copylink">Copier le lien d'invitation</button><button class="btn alt" data-a="leave">Changer de famille</button></div>`;
+  h += `<button class="btn alt" data-a="reset">Tout effacer</button>`;
+  return h;
+}
+
+function setHead(t, s) { document.getElementById('ttl').textContent = t; document.getElementById('sub').textContent = s; }
+const VIEWS = { planning: vPlanning, presences: vPresences, notes: vNotes, repas: vRepas, reglages: vReglages };
+
+function render() {
+  document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<a href="#${k}" class="${k === tab ? 'on' : ''}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</a>`).join('');
+  if (mode === 'loading') return;
+  if (mode === 'nocode') { document.getElementById('tabs').innerHTML = ''; document.getElementById('app').innerHTML = vCode(); renderModal(); return; }
+  // Garde ce qui est en cours de saisie quand l'écran se redessine.
+  const keep = ['mname', 'pname'].map(id => { const i = document.getElementById(id); return i && { id, v: i.value, f: document.activeElement === i }; }).filter(Boolean);
+  document.getElementById('app').innerHTML = VIEWS[tab]();
+  for (const k of keep) { const i = document.getElementById(k.id); if (i) { i.value = k.v; if (k.f) i.focus(); } }
+  renderModal();
+}
+
+function renderModal() {
+  const box = document.getElementById('modal');
+  if (pickDay) {
+    const list = rank({ ...S.jours.plan, [pickDay]: undefined }, pickDay);
+    box.innerHTML = `<div class="ov" data-a="close"><div class="sheet" data-stop><div class="row between" style="margin-bottom:6px"><h3 style="font-size:19px">${esc(labelDay(pickDay))}</h3><button class="sbtn" data-a="close">Fermer</button></div>` +
+      (list.length ? list.map(r => `<button class="pick ${r.tooSoon ? 'dim' : ''}" data-a="setmeal" data-meal="${esc(r.meal.id)}"><span style="flex:1;font-weight:600">${esc(r.meal.name)}${r.tooSoon ? '<br><span class="mut" style="font-weight:400">déjà prévu ou mangé récemment</span>' : ''}</span>${badge(r.meal.type)}<b style="white-space:nowrap">${r.avg.toFixed(1).replace('.', ',')}/10</b></button>`).join('') : '<p class="empty">Aucun plat enregistré.</p>') + `</div></div>`;
+  } else if (confirmBox) {
+    box.innerHTML = `<div class="ov" data-a="nope"><div class="sheet" data-stop><h3 style="font-size:19px">${esc(confirmBox.title)}</h3><p class="mut" style="font-size:15px">${esc(confirmBox.text)}</p><button class="btn" data-a="yes">${esc(confirmBox.ok)}</button><button class="btn alt" data-a="nope">Annuler</button></div></div>`;
+  } else box.innerHTML = '';
+}
+let confirmBox = null;
+const ask = (title, text, ok, fn) => { confirmBox = { title, text, ok, fn }; renderModal(); };
+
+// ---------- Actions ----------
+const A = {
+  gen() { S.jours.plan = generate(); save('jours'); },
+  swap(el) { const d = el.dataset.d, cur = S.jours.plan[d]; const ex = [...(cur?.skipped || []), ...(cur ? [cur.mealId] : [])]; S.jours.plan = { ...S.jours.plan, [d]: pick(S.jours.plan, d, ex) || pick(S.jours.plan, d, []) }; save('jours'); },
+  lock(el) { const e = S.jours.plan[el.dataset.d]; e.locked = !e.locked; save('jours'); },
+  choose(el) { pickDay = el.dataset.d; renderModal(); },
+  setmeal(el) { S.jours.plan = { ...S.jours.plan, [pickDay]: { mealId: el.dataset.meal, locked: true, skipped: [] } }; pickDay = null; save('jours'); },
+  close() { pickDay = null; renderModal(); },
+  pres(el) { const d = el.dataset.d, m = el.dataset.m, p = { ...(S.jours.presence[d] || {}) }; if (p[m] === false) delete p[m]; else p[m] = false; S.jours.presence = { ...S.jours.presence, [d]: p }; save('jours'); },
+  dtype(el) { S.jours.dayTypes = { ...S.jours.dayTypes, [el.dataset.d]: el.dataset.t }; save('jours'); },
+  allin() { const p = { ...S.jours.presence }; nextDays(S.config.settings.horizon).forEach(d => delete p[d]); S.jours.presence = p; save('jours'); },
+  who(el) { rateMember = el.dataset.m; render(); },
+  rate(el) { const mid = el.dataset.meal, n = +el.dataset.n, r = { ...(S.notes.ratings[mid] || {}) }; if (r[rateMember] === n) delete r[rateMember]; else r[rateMember] = n; S.notes.ratings = { ...S.notes.ratings, [mid]: r }; save('notes'); },
+  ntype(el) { newType = el.dataset.t; const v = document.getElementById('mname').value; render(); const i = document.getElementById('mname'); i.value = v; },
+  filt(el) { mealFilter = el.dataset.t; render(); },
+  seed() { S.config.meals = [...S.config.meals, ...exemples()]; save('config'); },
+  cyc(el) { const ks = Object.keys(TYPES); S.config.meals = S.config.meals.map(m => m.id === el.dataset.meal ? { ...m, type: ks[(ks.indexOf(m.type) + 1) % ks.length] } : m); save('config'); },
+  delmeal(el) { const m = S.config.meals.find(x => x.id === el.dataset.meal); ask('Supprimer ce plat ?', m.name, 'Supprimer', () => { S.config.meals = S.config.meals.filter(x => x.id !== m.id); const r = { ...S.notes.ratings }; delete r[m.id]; S.notes.ratings = r; save('config', 'notes'); }); },
+  delmem(el) { const m = S.config.members.find(x => x.id === el.dataset.m); ask(`Retirer ${m.name} ?`, 'Ses notes seront supprimées.', 'Retirer', () => { S.config.members = S.config.members.filter(x => x.id !== m.id); const r = {}; for (const [k, v] of Object.entries(S.notes.ratings)) { const c = { ...v }; delete c[m.id]; r[k] = c; } S.notes.ratings = r; save('config', 'notes'); }); },
+  step(el) { const k = el.dataset.k, v = Math.min(+el.dataset.max, Math.max(+el.dataset.min, S.config.settings[k] + +el.dataset.v)); S.config.settings = { ...S.config.settings, [k]: v }; save('config'); },
+  reset() { ask('Tout effacer ?', "La famille, les plats, les notes et l'historique seront supprimés pour tout le monde.", 'Tout effacer', () => { S = blank(); save('config', 'notes', 'jours'); }); },
+  yes() { const f = confirmBox.fn; confirmBox = null; renderModal(); f(); },
+  nope() { confirmBox = null; renderModal(); },
+};
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a],[data-stop]');
+  if (!el || !el.dataset.a) return;
+  if (el.classList.contains('ov') && ev.target !== el) return;
+  A[el.dataset.a]?.(el);
+});
+document.addEventListener('submit', ev => {
+  ev.preventDefault();
+  if (ev.target.id === 'fmeal') { const n = document.getElementById('mname').value.trim(); if (!n) return; S.config.meals = [...S.config.meals, { id: newId(), name: n, type: newType }]; save('config'); document.getElementById('mname')?.focus(); }
+  if (ev.target.id === 'fmem') { const n = document.getElementById('pname').value.trim(); if (!n) return; S.config.members = [...S.config.members, { id: newId(), name: n }]; save('config'); document.getElementById('pname')?.focus(); }
+});
+const route = () => { const h = location.hash.slice(1); tab = VIEWS[h] ? h : 'planning'; pickDay = null; render(); window.scrollTo(0, 0); };
+window.addEventListener('hashchange', route);
+route();
+
+// ---------- Chargement ----------
+function vCode() {
+  setHead('Bienvenue', 'Entre le code famille pour retrouver vos repas.');
+  return `<div class="card"><form id="fcode"><label for="fc" style="font-weight:600">Code famille</label><input class="txt" id="fc" style="margin-top:8px" placeholder="repas-xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn" type="submit">Continuer</button></form><p class="mut" style="margin:12px 0 0">Ce code vous est donné par la personne qui a installé l'app. Pour créer une nouvelle famille, invente un code d'au moins 12 caractères.</p></div>`;
+}
+async function enter(code) {
+  family = code.trim().toLowerCase();
+  try { localStorage.setItem('repas:famille', family); } catch (e) {}
+  S = blank();
+  try { const c = JSON.parse(localStorage.getItem(cacheKey())); if (c) { S = { ...blank(), ...c }; mode = 'online'; render(); } } catch (e) {}
+  setSync('Connexion…');
+  const ok = await pull(true);
+  if (ok === false && mode !== 'online') { setSync('Hors ligne'); }
+  mode = 'online'; render();
+}
+document.addEventListener('submit', ev => {
+  if (ev.target.id !== 'fcode') return;
+  const v = document.getElementById('fc').value.trim();
+  if (v.length < 12) { setSync('Code trop court (12 caractères minimum)'); return; }
+  enter(v);
+});
+A.copylink = async () => { const url = location.origin + location.pathname + '?f=' + encodeURIComponent(family); try { await navigator.clipboard.writeText(url); setSync('Lien copié'); } catch (e) { setSync('Copie impossible'); } };
+A.leave = () => ask('Changer de famille ?', "Les données restent en ligne. Il faudra entrer le code famille pour les retrouver.", 'Changer', () => { try { localStorage.removeItem('repas:famille'); } catch (e) {} family = null; mode = 'nocode'; history.replaceState(null, '', location.pathname); render(); });
+
+{
+  const fromUrl = new URLSearchParams(location.search).get('f');
+  let saved = null; try { saved = localStorage.getItem('repas:famille'); } catch (e) {}
+  const code = fromUrl || saved;
+  if (fromUrl) history.replaceState(null, '', location.pathname + location.hash);
+  if (code && code.length >= 12) enter(code); else { mode = 'nocode'; setSync('Pas encore connecté'); render(); }
+  // Rafraîchit toutes les 15 secondes et quand on revient sur l'app.
+  setInterval(() => { if (mode === 'online' && document.visibilityState === 'visible') pull(false); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (mode === 'online' && document.visibilityState === 'visible') pull(false); });
+}
+}
+</script>
+</body>
+</html>
